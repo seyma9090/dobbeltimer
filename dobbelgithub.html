@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dobbel Countdown Online</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;background:#000;color:#fff;}
+body{display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:Arial;overflow:hidden;}
+#count{font-size:clamp(80px,25vw,350px);font-weight:bold;transition: color 0.2s;}
+#hint{margin-top:20px;font-size:20px;opacity:0.8;}
+.fail{color:red;}
+</style>
+</head>
+<body tabindex="0">
+<div id="count">5</div>
+<div id="hint">Druk op SPATIE om te starten</div>
+<script>
+const countEl=document.getElementById("count");
+const hintEl=document.getElementById("hint");
+const body=document.body;
+let running=false,seconds=5,timer=null,audioCtx=null;
+
+// geluid
+function beep(freq,dur,vol=0.08){
+  if(!audioCtx) return;
+  const o=audioCtx.createOscillator();
+  const g=audioCtx.createGain();
+  o.frequency.value=freq; g.gain.value=vol;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  setTimeout(()=>o.stop(),dur);
+}
+
+// FAIL geluid meerdere tonen
+function failSound(){
+  setTimeout(()=>beep(180,250,0.15),0);
+  setTimeout(()=>beep(140,250,0.15),300);
+  setTimeout(()=>beep(120,250,0.15),600);
+}
+
+// countdown starten
+function startCountdown(){
+  if(running) return;
+  running=true; seconds=5; countEl.textContent=seconds; countEl.classList.remove("fail"); hintEl.textContent="";
+  timer=setInterval(()=>{
+    seconds--;
+    if(seconds>0){
+      beep(700,100);
+      countEl.textContent=seconds;
+    } else {
+      clearInterval(timer);
+      running=false;
+      countEl.textContent="FAIL!";
+      countEl.classList.add("fail");
+      hintEl.textContent="Druk op SPATIE voor opnieuw";
+      failSound();
+      setTimeout(()=>{
+        countEl.textContent="5";
+        countEl.classList.remove("fail");
+      },1200);
+    }
+  },1000);
+}
+
+// SPATIE start countdown
+document.body.addEventListener("keydown", e=>{
+  if(e.code==="Space"){
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    startCountdown();
+  }
+});
+
+// focus voor toetsenbord
+window.onload = ()=>body.focus();
+body.onclick = ()=>body.focus();
+</script>
+</body>
+</html>
